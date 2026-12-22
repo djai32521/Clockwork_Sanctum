@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시계태엽 성소 — Google AI Studio(Gemini)로 만든 3D 빛 반사 퍼즐 게임</title>
+<meta name="description" content="거울을 돌려 햇빛을 반사하고, 쫓아오는 석상 가고일을 빛으로 부수는 아이소메트릭 3D 퍼즐 게임. Three.js로 만들고 Gemini가 새 퍼즐 맵을 설계·힌트를 줍니다. 무료, 설치 없음, 한국어/영어.">
+<meta name="keywords" content="퍼즐 게임, 빛 반사 퍼즐, 아이소메트릭, Three.js 게임, 웹 게임, Google AI Studio, Gemini API, AI 레벨 생성, 절차적 생성, clockwork puzzle">
+<link rel="canonical" href="https://djai32521.github.io/Clockwork_Sanctum/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="시계태엽 성소 — 햇빛을 반사해 가고일을 부숴라">
+<meta property="og:description" content="거울·햇빛·석상 가고일의 3D 턴제 퍼즐. Gemini가 새 맵을 설계하고 브라우저 솔버가 검증합니다.">
+<meta property="og:url" content="https://djai32521.github.io/Clockwork_Sanctum/">
+<meta property="og:image" content="https://djai32521.github.io/Clockwork_Sanctum/og.png">
+<meta name="theme-color" content="#140e0a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚙️</text></svg>">
+<link rel="stylesheet" href="styles.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"VideoGame","name":"시계태엽 성소 (Clockwork Sanctum)","url":"https://djai32521.github.io/Clockwork_Sanctum/","genre":["Puzzle"],"gamePlatform":"Web browser","applicationCategory":"GameApplication","operatingSystem":"Web","inLanguage":["ko","en"],"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"description":"거울로 햇빛을 반사해 석상 가고일을 부수는 3D 아이소메트릭 턴제 퍼즐. Gemini API가 새 레벨을 설계하고 오라클 힌트를 제공합니다."}
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">⚙️</span><div><b data-i18n="appName">시계태엽 성소</b><small data-i18n="tagline">Google AI Studio · Gemini로 만든 3D 빛 반사 퍼즐</small></div></div>
+  <div class="tools">
+    <button id="langBtn" class="ghost" aria-label="language">EN</button>
+    <button id="keyBtn" class="ghost" data-i18n="apiKey">API 키</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="stage" id="stage">
+    <div id="view" class="view"></div>
+    <div class="hud">
+      <div class="lvname" id="lvName"></div>
+      <div class="stats">
+        <span><i data-i18n="moves">이동</i> <b id="sMoves">0</b></span>
+        <span><i data-i18n="par">최단</i> <b id="sPar">–</b></span>
+        <span><i data-i18n="gargs">가고일</i> <b id="sGargs">0</b></span>
+      </div>
+      <div class="tick" id="tick"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" class="tr"/><circle cx="20" cy="20" r="16" class="tp" id="tickArc"/></svg><span id="tickTxt"></span></div>
+    </div>
+    <div class="acts">
+      <button id="undoBtn" class="ghost sm">↶ <span data-i18n="undo">되돌리기</span></button>
+      <button id="restartBtn" class="ghost sm">⟲ <span data-i18n="restart">다시</span></button>
+      <button id="waitBtn" class="ghost sm">⏸ <span data-i18n="wait">대기</span></button>
+      <button id="hintBtn" class="primary sm">✦ <span data-i18n="hint">오라클 힌트</span></button>
+    </div>
+    <div class="pad" aria-label="move">
+      <button data-a="3" title="↖">↖</button><button data-a="0" title="↗">↗</button>
+      <button data-a="2" title="↙">↙</button><button data-a="1" title="↘">↘</button>
+    </div>
+    <div class="overlay" id="overlay" hidden>
+      <div class="ovcard"><h2 id="ovTitle"></h2><p id="ovBody"></p><div class="row center" id="ovBtns"></div></div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="card">
+      <p class="intro" data-i18n="intro"></p>
+      <p class="lore" id="lore"></p>
+    </div>
+    <div class="card">
+      <h3 data-i18n="oracle">오라클의 속삭임</h3>
+      <div id="oracleTxt" class="oracle muted" data-i18n="oracleEmpty"></div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="levels">성소 목록</h3>
+      <div id="levelList" class="levels"></div>
+      <h3 class="mt" data-i18n="aiLevels">AI가 설계한 성소</h3>
+      <div id="aiList" class="levels"></div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="genTitle">Gemini 성소 설계</h3>
+      <p class="muted small" data-i18n="genHelp"></p>
+      <input id="themeIn" data-i18n-ph="themePh">
+      <div class="row">
+        <select id="diffSel"><option value="easy" data-i18n="easy">쉬움</option><option value="normal" selected data-i18n="normal">보통</option><option value="hard" data-i18n="hard">어려움</option></select>
+        <button id="genBtn" class="primary" data-i18n="generate">성소 생성</button>
+      </div>
+      <div id="genStatus" class="muted small"></div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="controls">조작법</h3>
+      <p class="small" data-i18n="controlsBody"></p>
+    </div>
+  </aside>
+</main>
+
+<footer>
+  <span data-i18n="foot">API 키와 진행 상황은 이 브라우저(localStorage)에만 저장되며 Google Gemini API 외 어디에도 전송되지 않습니다.</span>
+  <a href="https://github.com/djai32521/Clockwork_Sanctum" target="_blank" rel="noopener">GitHub</a>
+</footer>
+
+<dialog id="keyDlg">
+  <form method="dialog">
+    <h3 data-i18n="keyTitle">Gemini API 키 설정</h3>
+    <p class="muted" data-i18n="keyHelp"></p>
+    <label>API Key<input id="keyIn" type="password" placeholder="AIza..." autocomplete="off"></label>
+    <label><span data-i18n="model">모델</span><input id="modelIn" placeholder="gemini-2.5-flash"></label>
+    <div class="row end"><button value="cancel" class="ghost" data-i18n="cancel">취소</button><button id="keySave" value="ok" class="primary" data-i18n="save">저장</button></div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
