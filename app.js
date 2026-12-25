@@ -122,7 +122,7 @@ async function generateLevel() {
 
 async function oracleHint() {
   const box = $("#oracleTxt");
-  if (st.status !== "play") return;
+  if (st.status !== "play" || !st.s) return;
   box.classList.add("on"); box.textContent = t("thinking");
   await new Promise((r) => setTimeout(r, 30));
   const sol = solve(st.L, st.s, 200000);
@@ -162,7 +162,7 @@ function loadLevel(def) {
 }
 
 function act(a) {
-  if (st.status !== "play") return;
+  if (st.status !== "play" || !st.s) return;
   const r = step(st.L, st.s, a);
   if (r.invalid) { if (r.reason === "locked") toast(t("locked")); return; }
   st.hist.push(st.s); st.s = r.state; st.moves++; st.status = r.status;

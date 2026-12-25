@@ -51,3 +51,8 @@ dialog label{display:block;margin:12px 0;font-weight:600;font-size:14px}dialog i
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .nogl{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;color:var(--mut)}
 @media (max-width:900px){.brand small{display:none}.tools button{white-space:nowrap;padding:8px 12px}.layout{grid-template-columns:1fr;padding:10px}.stage{height:62vh;min-height:400px}.lvname{font-size:16px;width:100%}.pad{grid-template-columns:46px 46px}.pad button{width:46px;height:46px}.acts{bottom:12px;max-width:calc(100% - 120px)}.acts .sm span{display:none}footer{flex-direction:column}}
+/* 휴대폰 가로: 방향 버튼까지 한 화면에 */
+@media (orientation:landscape) and (max-height:500px) and (max-width:980px){
+  header.top,.top{position:static;padding:3px 10px}.tools button{padding:5px 10px}.layout{padding:4px 8px}
+  .stage{height:calc(100svh - 56px);min-height:0}.pad{grid-template-columns:52px 52px}.pad button{width:52px;height:52px}
+}
